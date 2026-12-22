@@ -8,7 +8,7 @@ Android-приложение в белых тонах: вводите темпе
 
 ## Сборка
 
-GitHub Actions (`.github/workflows/build.yml`) на каждый push в `main` запускает тесты, делает скриншоты экрана и собирает APK. Готовый файл лежит в артефакте **ClothesApp-1.0-apk**, скриншоты в **ClothesApp-screenshots**.
+GitHub Actions (`.github/workflows/build.yml`) на каждый push в `main` запускает тесты, делает скриншоты экрана и собирает APK. Готовый файл лежит в артефакте **ClothesApp-1.0-apk** и в ветке `builds` вместе со скриншотами.
 
 Локально: `./gradlew assembleDebug` (нужен Android SDK), APK появится в `app/build/outputs/apk/debug/`.
 

@@ -6,6 +6,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -39,3 +42,19 @@ jobs:
           name: ClothesApp-screenshots
           path: app/build/outputs/roborazzi/*.png
           if-no-files-found: warn
+
+      - name: Publish APK and screenshots to the builds branch
+        if: github.event_name == 'push'
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p out/screenshots
+          cp ClothesApp-1.0.apk out/
+          cp app/build/outputs/roborazzi/*.png out/screenshots/
+          cd out
+          git init -q -b builds
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "APK и скриншоты для ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" builds
