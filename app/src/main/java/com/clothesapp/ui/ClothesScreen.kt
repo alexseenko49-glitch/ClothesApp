@@ -166,7 +166,7 @@ private fun TemperatureCard(
             .padding(horizontal = 18.dp, vertical = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("Температура, °C", color = TextSoft, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        Text("Температура на улице", color = TextSoft, fontSize = 14.sp, fontWeight = FontWeight.Medium)
         Spacer(Modifier.height(8.dp))
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -192,7 +192,7 @@ private fun TemperatureCard(
                     ),
                     keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
                     modifier = Modifier
-                        .width(140.dp)
+                        .width((text.length.coerceAtLeast(1) * 40 + 8).dp)
                         .testTag("temperature")
                         .semantics { contentDescription = "Температура в градусах Цельсия" },
                 )
@@ -201,7 +201,7 @@ private fun TemperatureCard(
                     color = accent,
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(top = 12.dp),
+                    modifier = Modifier.padding(top = 14.dp, start = 2.dp),
                 )
             }
             RoundButton("+", accent, "Теплее на градус") { onSet((temp ?: 0) + 1) }
@@ -298,7 +298,7 @@ private fun RecommendationCard(item: Recommendation, accent: Color) {
                 imageVector = ClothesIcons.forPart(item.part),
                 contentDescription = null,
                 tint = accent,
-                modifier = Modifier.size(26.dp),
+                modifier = Modifier.size(30.dp),
             )
         }
         Spacer(Modifier.width(14.dp))
