@@ -27,15 +27,14 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -59,12 +58,11 @@ import com.clothesapp.ClothesAdvisor
 import com.clothesapp.Recommendation
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlin.math.roundToInt
 
 private val CardShape = RoundedCornerShape(24.dp)
 
-private fun Modifier.whiteCard(shape: RoundedCornerShape = CardShape, elevation: Dp = 10.dp) = this
+internal fun Modifier.whiteCard(shape: androidx.compose.ui.graphics.Shape = CardShape, elevation: Dp = 10.dp) = this
     .shadow(elevation, shape, ambientColor = Color(0x1A1E293B), spotColor = Color(0x1A1E293B))
     .background(CardWhite, shape)
     .border(1.dp, CardBorder, shape)
@@ -80,8 +78,8 @@ private fun parseTemp(text: String): Int? =
     text.toIntOrNull()?.coerceIn(ClothesAdvisor.MIN_TEMP, ClothesAdvisor.MAX_TEMP)
 
 @Composable
-fun ClothesScreen(initialTemperature: Int = 15) {
-    var text by rememberSaveable { mutableStateOf(initialTemperature.toString()) }
+fun ClothesScreen(text: String, onText: (String) -> Unit, onOpenSettings: () -> Unit) {
+    val lang = LocalLanguage.current
     val temp = parseTemp(text)
     val accent by animateColorAsState(accentFor(temp ?: 10), tween(400), label = "accent")
 
@@ -93,24 +91,24 @@ fun ClothesScreen(initialTemperature: Int = 15) {
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(horizontal = 20.dp, vertical = 12.dp),
     ) {
-        Header()
+        Header(onOpenSettings)
         Spacer(Modifier.height(18.dp))
         TemperatureCard(
             text = text,
             temp = temp,
             accent = accent,
-            onText = { text = cleanInput(it) },
-            onSet = { text = it.coerceIn(ClothesAdvisor.MIN_TEMP, ClothesAdvisor.MAX_TEMP).toString() },
+            onText = { onText(cleanInput(it)) },
+            onSet = { onText(it.coerceIn(ClothesAdvisor.MIN_TEMP, ClothesAdvisor.MAX_TEMP).toString()) },
         )
         Spacer(Modifier.height(16.dp))
         if (temp == null) {
             HintCard()
         } else {
-            val advice = ClothesAdvisor.advise(temp)
+            val advice = ClothesAdvisor.advise(temp, lang)
             WeatherCard(advice, accent)
             Spacer(Modifier.height(20.dp))
             Text(
-                "Что надеть",
+                tr(Txt.whatToWear),
                 color = TextMain,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
@@ -126,15 +124,35 @@ fun ClothesScreen(initialTemperature: Int = 15) {
 }
 
 @Composable
-private fun Header() {
+private fun Header(onOpenSettings: () -> Unit) {
+    val lang = LocalLanguage.current
     val today = LocalDate.now()
-        .format(DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.forLanguageTag("ru")))
+        .format(DateTimeFormatter.ofPattern("EEEE, d MMMM", lang.locale))
         .replaceFirstChar { it.uppercase() }
     Column(Modifier.padding(start = 4.dp, top = 8.dp)) {
-        Text(today, color = TextFaint, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                today,
+                color = TextFaint,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.weight(1f),
+            )
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(46.dp)
+                    .whiteCard(CircleShape, elevation = 4.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onOpenSettings)
+                    .testTag("settings"),
+            ) {
+                Icon(Icons.Filled.Settings, contentDescription = tr(Txt.settings), tint = TextMain)
+            }
+        }
         Spacer(Modifier.height(4.dp))
         Text(
-            "Что надеть сегодня?",
+            tr(Txt.title),
             color = TextMain,
             fontSize = 30.sp,
             fontWeight = FontWeight.ExtraBold,
@@ -142,7 +160,7 @@ private fun Header() {
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            "Введите температуру на улице, и я подскажу, как одеться.",
+            tr(Txt.subtitle),
             color = TextSoft,
             fontSize = 15.sp,
             lineHeight = 21.sp,
@@ -159,6 +177,7 @@ private fun TemperatureCard(
     onSet: (Int) -> Unit,
 ) {
     val focus = LocalFocusManager.current
+    val description = tr(Txt.tempDescription)
     Column(
         Modifier
             .fillMaxWidth()
@@ -166,14 +185,14 @@ private fun TemperatureCard(
             .padding(horizontal = 18.dp, vertical = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("Температура на улице", color = TextSoft, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        Text(tr(Txt.tempLabel), color = TextSoft, fontSize = 14.sp, fontWeight = FontWeight.Medium)
         Spacer(Modifier.height(8.dp))
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            RoundButton("−", accent, "Холоднее на градус") { onSet((temp ?: 0) - 1) }
+            RoundButton("−", accent, tr(Txt.colder)) { onSet((temp ?: 0) - 1) }
             Row(verticalAlignment = Alignment.Top) {
                 BasicTextField(
                     value = text,
@@ -194,7 +213,7 @@ private fun TemperatureCard(
                     modifier = Modifier
                         .width((text.length.coerceAtLeast(1) * 40 + 8).dp)
                         .testTag("temperature")
-                        .semantics { contentDescription = "Температура в градусах Цельсия" },
+                        .semantics { contentDescription = description },
                 )
                 Text(
                     "°C",
@@ -204,7 +223,7 @@ private fun TemperatureCard(
                     modifier = Modifier.padding(top = 14.dp, start = 2.dp),
                 )
             }
-            RoundButton("+", accent, "Теплее на градус") { onSet((temp ?: 0) + 1) }
+            RoundButton("+", accent, tr(Txt.warmer)) { onSet((temp ?: 0) + 1) }
         }
         Spacer(Modifier.height(6.dp))
         Slider(
@@ -221,7 +240,7 @@ private fun TemperatureCard(
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text("${ClothesAdvisor.MIN_TEMP}°", color = TextFaint, fontSize = 12.sp)
             Text(
-                "± сменить знак",
+                tr(Txt.changeSign),
                 color = accent,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -304,7 +323,7 @@ private fun RecommendationCard(item: Recommendation, accent: Color) {
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                item.part.label.uppercase(),
+                tr(item.part.label).uppercase(LocalLanguage.current.locale),
                 color = TextFaint,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -326,10 +345,10 @@ private fun HintCard() {
             .whiteCard()
             .padding(20.dp),
     ) {
-        Text("Введите число", color = TextMain, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+        Text(tr(Txt.hintTitle), color = TextMain, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(4.dp))
         Text(
-            "Например, 12 или −5. Знак минуса можно поставить кнопкой «± сменить знак».",
+            tr(Txt.hintText),
             color = TextSoft,
             fontSize = 14.sp,
             lineHeight = 20.sp,

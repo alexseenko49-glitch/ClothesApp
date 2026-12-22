@@ -5,7 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import com.clothesapp.ui.ClothesScreen
+import com.clothesapp.ui.ClothesApp
 import com.clothesapp.ui.ClothesTheme
 
 class MainActivity : ComponentActivity() {
@@ -18,7 +18,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             ClothesTheme {
-                ClothesScreen()
+                ClothesApp()
             }
         }
     }
